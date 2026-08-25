@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Лесные задачи на движение</title>
+    <style>
+        /* Лесная палитра */
+        :root {
+            --game-bg: #e8f5e9;
+            --game-card: #fff8e1;
+            --game-primary: #2e7d32;
+            --game-accent: #f9a825;
+            --game-text: #1b3b1b;
+            --game-success: #43a047;
+            --game-error: #e53935;
+            --game-muted: #a5d6a7;
+            --shadow: 0 6px 16px rgba(0, 40, 0, 0.2);
+            --radius: 20px;
+            --font: 'Segoe UI', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--game-bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            margin: 0;
+            background-image: radial-gradient(circle at 10% 20%, #c8e6c9 0%, #a5d6a7 80%);
+            position: relative;
+        }
+        .forest-decor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.3;
+        }
+        .tree1 { top: 5%; left: 3%; width: 120px; }
+        .tree2 { bottom: 5%; right: 2%; width: 150px; }
+        .tree3 { top: 20%; right: 8%; width: 100px; }
+        .mushroom { bottom: 10%; left: 8%; width: 60px; }
+        .flower { bottom: 15%; right: 15%; width: 50px; }
+        .sun { top: 2%; right: 5%; width: 80px; }
+
+        .game-container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            width: 100%;
+            background: var(--game-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px 20px 30px;
+            border: 4px solid var(--game-primary);
+            backdrop-filter: blur(2px);
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" opacity="0.05"><path d="M30 80 Q50 60 70 80 T110 80 T150 80" stroke="%232e7d32" fill="none" stroke-width="4"/><circle cx="40" cy="70" r="8" fill="%23f9a825"/><circle cx="120" cy="70" r="8" fill="%23f9a825"/></svg>');
+            background-size: 200px 200px;
+        }
+        .top-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            gap: 8px;
+            background: rgba(46, 125, 50, 0.08);
+            padding: 10px 14px;
+            border-radius: 40px;
+        }
+        .score-box {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--game-primary);
+            background: var(--game-card);
+            padding: 6px 18px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .score-box span {
+            background: var(--game-accent);
+            color: #fff;
+            border-radius: 30px;
+            padding: 0 14px;
+            line-height: 1.8;
+        }
+        .progress-wrap {
+            flex: 2;
+            min-width: 120px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .progress-bar-bg {
+            flex: 1;
+            height: 16px;
+            background: #dcedc8;
+            border-radius: 30px;
+            overflow: hidden;
+            border: 1px solid var(--game-primary);
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #66bb6a, #2e7d32);
+            transition: width 0.5s ease;
+            border-radius: 30px;
+        }
+        .progress-text {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--game-text);
+            white-space: nowrap;
+        }
+        .task-counter {
+            font-size: 0.9rem;
+            color: var(--game-text);
+            background: #e8f5e9;
+            padding: 4px 12px;
+            border-radius: 30px;
+            white-space: nowrap;
+        }
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+        .screen.active { display: flex; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .start-screen {
+            text-align: center;
+            padding: 30px 10px;
+        }
+        .start-screen h1 {
+            font-size: 2.6rem;
+            color: var(--game-primary);
+            text-shadow: 2px 2px 0 #c8e6c9;
+            margin-bottom: 10px;
+        }
+        .start-screen .sub {
+            font-size: 1.2rem;
+            color: var(--game-text);
+            background: #e8f5e9;
+            display: inline-block;
+            padding: 6px 24px;
+            border-radius: 40px;
+            margin-bottom: 20px;
+        }
+        .start-screen .legend {
+            font-size: 1.1rem;
+            max-width: 400px;
+            margin: 0 auto 24px;
+            color: #1b3b1b;
+            line-height: 1.6;
+        }
+        .btn {
+            background: var(--game-primary);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.4rem;
+            border-radius: 60px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1b5e20;
+            transition: 0.1s ease;
+            font-family: var(--font);
+            letter-spacing: 1px;
+            border: 2px solid #a5d6a7;
+        }
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1b5e20;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1b5e20;
+            pointer-events: none;
+            filter: grayscale(0.5);
+        }
+        .btn-secondary {
+            background: var(--game-accent);
+            box-shadow: 0 4px 0 #f57f17;
+            border-color: #ffe082;
+        }
+        .btn-secondary:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #f57f17;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 14px;
+            width: 100%;
+            max-width: 600px;
+            margin: 8px 0;
+        }
+        .answer-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 16px 8px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+            border: 3px solid #c8e6c9;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-size: 1.8rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            user-select: none;
+        }
+        .answer-card span { font-size: 2rem; }
+        .answer-card .label { font-size: 1.2rem; font-weight: 600; color: var(--game-text); }
+        .answer-card.selected { border-color: var(--game-primary); background: #c8e6c9; }
+        .answer-card.correct { border-color: var(--game-success); background: #a5d6a7; }
+        .answer-card.wrong { border-color: var(--game-error); background: #ffcdd2; }
+
+        .task-text {
+            background: #fff;
+            border-radius: 30px;
+            padding: 16px 22px;
+            font-size: 1.3rem;
+            line-height: 1.5;
+            max-width: 600px;
+            text-align: center;
+            border-left: 6px solid var(--game-primary);
+            color: var(--game-text);
+        }
+        .rule-box {
+            background: #fff3e0;
+            border-radius: 20px;
+            padding: 14px 20px;
+            font-size: 1.2rem;
+            border: 2px dashed #ffb74d;
+            max-width: 500px;
+            text-align: center;
+            color: #4e342e;
+        }
+
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin: 12px 0;
+        }
+        .action-row .btn { padding: 10px 28px; font-size: 1.2rem; }
+
+        .helper {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(255,255,240,0.7);
+            border-radius: 60px;
+            padding: 6px 20px 6px 8px;
+            border: 2px solid #a5d6a7;
+            margin: 8px 0;
+            width: 100%;
+            max-width: 500px;
+        }
+        .helper img {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--game-accent);
+            background: #fff;
+        }
+        .helper .speech {
+            font-size: 1.1rem;
+            color: var(--game-text);
+            flex: 1;
+            font-style: italic;
+            padding: 4px 0;
+            line-height: 1.4;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            animation: overlayFade 0.2s;
+        }
+        .overlay img {
+            max-width: 80%;
+            max-height: 80%;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            transform: scale(1.2);
+        }
+        @keyframes overlayFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .explanation {
+            background: #e8f5e9;
+            border-radius: 20px;
+            padding: 16px 22px;
+            border-left: 6px solid var(--game-primary);
+            font-size: 1.1rem;
+            color: var(--game-text);
+            max-width: 500px;
+            text-align: center;
+            margin: 6px 0;
+        }
+
+        .final-stats {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+        }
+        .final-stats .big-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--game-accent);
+            background: #fff;
+            padding: 10px 40px;
+            border-radius: 60px;
+            box-shadow: 0 4px 0 #c8e6c9;
+        }
+        .stars { font-size: 3.4rem; letter-spacing: 8px; }
+        .final-detail { font-size: 1.2rem; }
+
+        @media (max-width: 600px) {
+            .game-container { padding: 12px; }
+            .top-panel { flex-wrap: wrap; }
+            .card-grid { grid-template-columns: repeat(2, 1fr); }
+            .answer-card { padding: 10px 4px; }
+            .answer-card span { font-size: 1.8rem; }
+            .helper img { width: 60px; height: 60px; }
+            .start-screen h1 { font-size: 2rem; }
+            .task-text { font-size: 1.1rem; }
+        }
+        @media (max-width: 420px) {
+            .card-grid { grid-template-columns: 1fr 1fr; }
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- Декорации -->
+    <svg class="forest-decor tree1" viewBox="0 0 100 120"><rect x="45" y="60" width="10" height="60" fill="#5d4037" /><circle cx="50" cy="40" r="30" fill="#388e3c" /><circle cx="30" cy="50" r="22" fill="#43a047" /><circle cx="70" cy="50" r="22" fill="#43a047" /></svg>
+    <svg class="forest-decor tree2" viewBox="0 0 100 120"><rect x="45" y="60" width="12" height="60" fill="#4e342e" /><circle cx="50" cy="35" r="35" fill="#2e7d32" /><circle cx="25" cy="45" r="25" fill="#388e3c" /><circle cx="75" cy="45" r="25" fill="#388e3c" /></svg>
+    <svg class="forest-decor tree3" viewBox="0 0 80 100"><rect x="35" y="50" width="10" height="50" fill="#5d4037" /><circle cx="40" cy="30" r="28" fill="#43a047" /><circle cx="20" cy="40" r="20" fill="#66bb6a" /><circle cx="60" cy="40" r="20" fill="#66bb6a" /></svg>
+    <svg class="forest-decor mushroom" viewBox="0 0 60 60"><rect x="25" y="30" width="10" height="25" fill="#d7ccc8" rx="3" /><ellipse cx="30" cy="30" rx="22" ry="16" fill="#e53935" /><circle cx="20" cy="26" r="5" fill="#fff" /><circle cx="35" cy="22" r="4" fill="#fff" /><circle cx="28" cy="18" r="3" fill="#fff" /></svg>
+    <svg class="forest-decor flower" viewBox="0 0 60 60"><circle cx="30" cy="30" r="10" fill="#f9a825" /><circle cx="30" cy="14" r="8" fill="#fff9c4" /><circle cx="46" cy="22" r="8" fill="#fff9c4" /><circle cx="46" cy="38" r="8" fill="#fff9c4" /><circle cx="30" cy="46" r="8" fill="#fff9c4" /><circle cx="14" cy="38" r="8" fill="#fff9c4" /><circle cx="14" cy="22" r="8" fill="#fff9c4" /></svg>
+    <svg class="forest-decor sun" viewBox="0 0 80 80"><circle cx="40" cy="40" r="28" fill="#ffeb3b" /><circle cx="40" cy="40" r="22" fill="#fff176" /><line x1="40" y1="6" x2="40" y2="16" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="74" y1="40" x2="64" y2="40" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="40" y1="74" x2="40" y2="64" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="6" y1="40" x2="16" y2="40" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="66" y1="14" x2="59" y2="21" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="14" y1="66" x2="21" y2="59" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="66" y1="66" x2="59" y2="59" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /><line x1="14" y1="14" x2="21" y2="21" stroke="#ffb300" stroke-width="4" stroke-linecap="round" /></svg>
+
+    <div class="game-container" id="app">
+        <div class="top-panel">
+            <div class="score-box">⭐ <span id="totalScore">0</span></div>
+            <div class="progress-wrap">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+                <span class="progress-text" id="progressText">0/3</span>
+            </div>
+            <div class="task-counter" id="taskCounter">Выполнено: 0 | Осталось: 3</div>
+        </div>
+
+        <div class="screen active" id="startScreen">
+            <div class="start-screen">
+                <h1>🌲 Лесные задачи на движение</h1>
+                <div class="sub">🚶 Для будущих математиков</div>
+                <div class="legend" id="startLegend">
+                    Яша, Баловашка и Наташа любят гулять по лесу.<br>
+                    Помоги им решить задачи про скорость, время и расстояние!
+                </div>
+                <button class="btn" id="startBtn">🚀 Начать</button>
+            </div>
+        </div>
+
+        <div id="gameScreen" class="screen">
+            <div id="stageContent"></div>
+        </div>
+
+        <div class="screen" id="finalScreen">
+            <div class="final-stats">
+                <h2 style="color:var(--game-primary);">🎉 Миссия выполнена!</h2>
+                <div class="stars" id="starsDisplay">⭐⭐⭐</div>
+                <div class="big-score" id="finalScore">3</div>
+                <div class="final-detail" id="finalDetail">Верных ответов: 3 из 3</div>
+                <div class="action-row">
+                    <button class="btn" id="playAgainBtn">🔄 Играть снова</button>
+                    <button class="btn btn-secondary" id="showErrorsBtn">📖 Посмотреть ошибки</button>
+                </div>
+                <div id="errorDetails" style="margin-top:12px; background:#fff3e0; padding:12px; border-radius:20px; width:100%; max-width:400px; text-align:left; display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <img id="overlayImg" src="" alt="feedback">
+    </div>
+
+    <script>
+        // ============ ОСНОВНЫЕ ДАННЫЕ ============
+        const STATE = {
+            stage: 0, // 0 - старт, 1,2,3 этапы, 4 - финал
+            totalScore: 0,
+            completedTasks: 0,
+            stageResults: [], // boolean для каждого этапа
+            currentStage: 0,
+            selectedAnswer: null,
+            checked: false,
+            helperReplies: {
+                correct: ['Отлично!', 'Молодец!', 'Так держать!', 'Ты справляешься!'],
+                wrong: ['Почти! Попробуй ещё раз.', 'Не расстраивайся, подумай.', 'Ошибка — это опыт!', 'Попробуй внимательнее.'],
+                hint: ['Вспомни правило: скорость = расстояние ÷ время.', 'Сравни скорости, вычти из большей меньшую.', 'Расстояние = скорость × время.', 'Ты сможешь!'],
+                final: ['Ты прошёл все испытания!', 'Ты настоящий молодец!', 'Лесные зверята гордятся тобой!', 'Ты готов к школе!']
+            },
+            helperImg: 'https://r2.syntx.ai/user_4408218137954426556/generated/167fbe7de8006e2a273d53df6e5b4d6d_9f7547b7-05e0-4f86-a295-e41a73a370fb_250.jpg'
+        };
+
+        // Ссылки на анимации (те же, что и ранее)
+        const ANIM = {
+            success: 'https://r2.syntx.ai/user_4408218137954426556/generated/75cee0bf3a7c0539f2dc85ad562832ba_00e6a79a-63e9-48e1-8a9c-fd4da378c350_100.jpg',
+            error: 'https://r2.syntx.ai/user_4408218137954426556/generated/73f1f5ba4e256a007fefa61ce4e5590c_253e43b6-13b1-4d2f-8987-e268c06fa354_100.jpg'
+        };
+
+        // Данные этапов (задачи)
+        const STAGES = [
+            {
+                title: 'Задача 1. Найди скорость',
+                text: 'Яша и Баловашка пошли гулять. Они гуляли 3 часа и прошли 12 километров. С какой скоростью шли друзья?',
+                rule: 'Правило: чтобы узнать скорость, нужно расстояние поделить на время. 12 ÷ 3 = ?',
+                options: ['2 км/ч', '3 км/ч', '4 км/ч', '5 км/ч'],
+                correct: 2, // индекс 4 км/ч
+                explanation: 'Правильно! 12 километров разделить на 3 часа – получится 4 километра в час. Скорость друзей – 4 км/ч.'
+            },
+            {
+                title: 'Задача 2. Сравни скорости',
+                text: 'Яша и Баловашка прошли за 3 часа 12 км, а Наташа за это же время прошла 6 км. На сколько скорость Наташи меньше скорости друзей?',
+                rule: 'Сначала найдём скорость друзей: 12 ÷ 3 = 4 км/ч. Скорость Наташи: 6 ÷ 3 = 2 км/ч. Разница: 4 – 2 = ?',
+                options: ['1 км/ч', '2 км/ч', '3 км/ч', '4 км/ч'],
+                correct: 1, // 2 км/ч
+                explanation: 'Верно! Скорость друзей – 4 км/ч, скорость Наташи – 2 км/ч. Разница – 2 км/ч. Наташа шла медленнее на 2 км/ч.'
+            },
+            {
+                title: 'Задача 3. Найди расстояние',
+                text: 'Наташа, Баловашка и Яша пошли гулять. Они гуляли 2 часа со скоростью 4 километра в час. Какое расстояние они прошли?',
+                rule: 'Правило: чтобы найти расстояние, нужно скорость умножить на время. 4 × 2 = ?',
+                options: ['6 км', '8 км', '10 км', '12 км'],
+                correct: 1, // 8 км
+                explanation: 'Отлично! 4 километра в час умножить на 2 часа – получится 8 километров. Друзья прошли 8 км.'
+            }
+        ];
+
+        // ============ ГОЛОС – мягкий и ласковый ============
+        function speak(text, rate = 0.85, pitch = 1.2, volume = 0.9) {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ru-RU';
+            utterance.rate = rate;
+            utterance.pitch = pitch;
+            utterance.volume = volume;
+            const voices = window.speechSynthesis.getVoices();
+            let selectedVoice = null;
+            for (let v of voices) {
+                if (v.lang.startsWith('ru')) {
+                    if (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('woman') || v.name.toLowerCase().includes('girl')) {
+                        selectedVoice = v;
+                        break;
+                    }
+                    if (!selectedVoice) selectedVoice = v;
+                }
+            }
+            if (selectedVoice) utterance.voice = selectedVoice;
+            window.speechSynthesis.speak(utterance);
+        }
+        function speakDelayed(text, delay = 300) {
+            setTimeout(() => speak(text), delay);
+        }
+
+        // ============ DOM ============
+        const $ = id => document.getElementById(id);
+        const startScreen = $('startScreen');
+        const gameScreen = $('gameScreen');
+        const finalScreen = $('finalScreen');
+        const stageContent = $('stageContent');
+        const totalScoreSpan = $('totalScore');
+        const progressFill = $('progressFill');
+        const progressText = $('progressText');
+        const taskCounter = $('taskCounter');
+        const overlay = $('overlay');
+        const overlayImg = $('overlayImg');
+        let overlayTimeout = null;
+
+        function updateUI() {
+            totalScoreSpan.textContent = STATE.totalScore;
+            const total = 3;
+            const done = STATE.completedTasks;
+            const pct = total > 0 ? (done / total * 100) : 0;
+            progressFill.style.width = Math.min(pct, 100) + '%';
+            progressText.textContent = `${done}/${total}`;
+            taskCounter.textContent = `Выполнено: ${done} | Осталось: ${total - done}`;
+        }
+
+        function showOverlay(imgSrc, duration = 1500) {
+            return new Promise((resolve) => {
+                overlayImg.src = imgSrc;
+                overlay.style.display = 'flex';
+                if (overlayTimeout) clearTimeout(overlayTimeout);
+                overlayTimeout = setTimeout(() => {
+                    overlay.style.display = 'none';
+                    resolve();
+                }, duration);
+            });
+        }
+
+        function getRandomReply(type) {
+            const arr = STATE.helperReplies[type] || STATE.helperReplies.hint;
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function renderHelper(reply) {
+            return `<div class="helper">
+                <img src="${STATE.helperImg}" alt="Помощник">
+                <div class="speech">${reply}</div>
+            </div>`;
+        }
+
+        function showExplanation(text, isCorrect) {
+            const color = isCorrect ? 'var(--game-success)' : 'var(--game-error)';
+            return `<div class="explanation" style="border-left-color:${color};">${text}</div>`;
+        }
+
+        function completeTask(scoreIncrement = 1) {
+            STATE.completedTasks++;
+            STATE.totalScore += scoreIncrement;
+            updateUI();
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const el = $(screenId);
+            if (el) el.classList.add('active');
+        }
+
+        // ============ ОТРИСОВКА ЭТАПА ============
+        function renderStage(index) {
+            const stage = STAGES[index];
+            if (!stage) {
+                showFinalScreen();
+                return;
+            }
+            const container = stageContent;
+            STATE.selectedAnswer = null;
+            STATE.checked = false;
+
+            let html = `<h2 style="color:var(--game-primary);">${stage.title}</h2>
+                <div class="task-text">${stage.text}</div>
+                <div class="rule-box">📖 ${stage.rule}</div>
+                <div class="card-grid" id="answersGrid">`;
+            stage.options.forEach((opt, idx) => {
+                html += `<div class="answer-card" data-index="${idx}" data-value="${opt}">
+                    <span>${opt}</span>
+                </div>`;
+            });
+            html += `</div>
+                <div class="action-row">
+                    <button class="btn" id="checkBtn">✅ Проверить</button>
+                    <button class="btn btn-secondary" id="clearBtn">🧹 Очистить</button>
+                </div>
+                <div id="feedback"></div>
+                <div id="helper"></div>
+                <div id="explanation"></div>
+                <div id="nextWrap" style="display:none;">
+                    <button class="btn" id="nextBtn">➡️ Дальше</button>
+                </div>`;
+            container.innerHTML = html;
+
+            // Озвучиваем условие и правило
+            speakDelayed(stage.text + ' ' + stage.rule, 300);
+
+            // События выбора
+            document.querySelectorAll('#answersGrid .answer-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    if (STATE.checked) return;
+                    document.querySelectorAll('#answersGrid .answer-card').forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    STATE.selectedAnswer = parseInt(this.dataset.index);
+                    $('checkBtn').disabled = false;
+                    $('explanation').innerHTML = '';
+                    $('feedback').innerHTML = '';
+                    $('nextWrap').style.display = 'none';
+                });
+            });
+
+            $('clearBtn').addEventListener('click', function() {
+                if (STATE.checked) return;
+                document.querySelectorAll('#answersGrid .answer-card').forEach(c => c.classList.remove('selected'));
+                STATE.selectedAnswer = null;
+                $('checkBtn').disabled = true;
+                $('explanation').innerHTML = '';
+                $('feedback').innerHTML = '';
+                $('nextWrap').style.display = 'none';
+            });
+
+            $('checkBtn').addEventListener('click', async function() {
+                if (STATE.checked) return;
+                if (STATE.selectedAnswer === null) {
+                    const msg = 'Выбери вариант ответа!';
+                    $('feedback').innerHTML = `<p style="color:var(--game-error);">${msg}</p>`;
+                    speak(msg);
+                    return;
+                }
+                STATE.checked = true;
+                const isCorrect = (STATE.selectedAnswer === stage.correct);
+
+                // Подсветка
+                document.querySelectorAll('#answersGrid .answer-card').forEach(card => {
+                    const idx = parseInt(card.dataset.index);
+                    if (idx === stage.correct) {
+                        card.classList.add('correct');
+                    } else if (idx === STATE.selectedAnswer && !isCorrect) {
+                        card.classList.add('wrong');
+                    }
+                });
+
+                let explanationText = '';
+                if (isCorrect) {
+                    $('feedback').innerHTML = `<p style="color:var(--game-success);font-size:1.6rem;">✅ Отлично!</p>`;
+                    explanationText = stage.explanation;
+                    await showOverlay(ANIM.success);
+                    completeTask(1);
+                    STATE.stageResults[index] = true;
+                } else {
+                    $('feedback').innerHTML = `<p style="color:var(--game-error);font-size:1.6rem;">❌ Почти! Попробуй ещё раз.</p>`;
+                    explanationText = `Не совсем. ${stage.explanation}`;
+                    await showOverlay(ANIM.error);
+                    STATE.stageResults[index] = false;
+                    // Даём повторить
+                    const checkBtn = $('checkBtn');
+                    checkBtn.textContent = '🔄 Ещё раз';
+                    checkBtn.disabled = false;
+                    checkBtn.onclick = function() {
+                        STATE.checked = false;
+                        STATE.selectedAnswer = null;
+                        document.querySelectorAll('#answersGrid .answer-card').forEach(c => {
+                            c.classList.remove('selected', 'correct', 'wrong');
+                        });
+                        $('feedback').innerHTML = '';
+                        $('explanation').innerHTML = '';
+                        $('nextWrap').style.display = 'none';
+                        checkBtn.textContent = '✅ Проверить';
+                        checkBtn.disabled = true;
+                        checkBtn.onclick = null;
+                        renderStage(index);
+                        updateUI();
+                    };
+                }
+
+                const helperReply = isCorrect ? getRandomReply('correct') : getRandomReply('wrong');
+                $('helper').innerHTML = renderHelper(helperReply);
+                $('explanation').innerHTML = showExplanation(explanationText, isCorrect);
+                const fullMsg = (isCorrect ? 'Отлично! ' : 'Почти! ') + explanationText;
+                speakDelayed(fullMsg, 400);
+
+                if (isCorrect) {
+                    $('nextWrap').style.display = 'block';
+                    $('nextBtn').addEventListener('click', function() {
+                        // Переход к следующему этапу
+                        const next = index + 1;
+                        if (next < STAGES.length) {
+                            STATE.currentStage = next;
+                            renderStage(next);
+                            showScreen('gameScreen');
+                            updateUI();
+                        } else {
+                            showFinalScreen();
+                        }
+                    });
+                    $('checkBtn').disabled = true;
+                } else {
+                    $('nextWrap').style.display = 'none';
+                }
+                updateUI();
+            });
+
+            $('checkBtn').disabled = true;
+            $('helper').innerHTML = renderHelper(getRandomReply('hint'));
+        }
+
+        // ============ ФИНАЛ ============
+        function showFinalScreen() {
+            showScreen('finalScreen');
+            const total = STATE.totalScore;
+            const maxTasks = 3;
+            const stars = total >= 3 ? '⭐⭐⭐' : (total >= 2 ? '⭐⭐' : '⭐');
+            $('starsDisplay').textContent = stars;
+            $('finalScore').textContent = total + ' / ' + maxTasks;
+            $('finalDetail').textContent = `Верных ответов: ${total} из ${maxTasks}`;
+            let errors = [];
+            STAGES.forEach((stage, idx) => {
+                if (!STATE.stageResults[idx]) {
+                    errors.push(`Задача ${idx+1}: ${stage.title}`);
+                }
+            });
+            if (errors.length === 0) {
+                $('errorDetails').innerHTML = '🎉 Все задачи решены без ошибок!';
+                $('errorDetails').style.display = 'block';
+                $('showErrorsBtn').style.display = 'none';
+            } else {
+                $('errorDetails').innerHTML = errors.map(e => '• ' + e).join('<br>');
+                $('errorDetails').style.display = 'none';
+                $('showErrorsBtn').style.display = 'inline-block';
+                $('showErrorsBtn').onclick = function() {
+                    const details = $('errorDetails');
+                    details.style.display = details.style.display === 'none' ? 'block' : 'none';
+                };
+            }
+            $('playAgainBtn').onclick = function() {
+                resetGame();
+                showScreen('startScreen');
+            };
+            const finalMsg = `Миссия выполнена! Ты набрал ${total} баллов из ${maxTasks}.`;
+            speakDelayed(finalMsg, 400);
+            updateUI();
+        }
+
+        function resetGame() {
+            STATE.totalScore = 0;
+            STATE.completedTasks = 0;
+            STATE.stageResults = [];
+            STATE.currentStage = 0;
+            STATE.selectedAnswer = null;
+            STATE.checked = false;
+            for (let i = 0; i < STAGES.length; i++) STATE.stageResults[i] = false;
+            updateUI();
+        }
+
+        // ============ СТАРТ ============
+        $('startBtn').addEventListener('click', function() {
+            resetGame();
+            STATE.currentStage = 0;
+            renderStage(0);
+            showScreen('gameScreen');
+            updateUI();
+        });
+
+        // Инициализация
+        resetGame();
+        showScreen('startScreen');
+        updateUI();
+        speakDelayed('Добро пожаловать в лесные задачи на движение. Помоги Яше, Баловашке и Наташе решить задачи.', 500);
+
+        overlay.addEventListener('click', function() {
+            overlay.style.display = 'none';
+            if (overlayTimeout) clearTimeout(overlayTimeout);
+        });
+    </script>
+</body>
+</html>
